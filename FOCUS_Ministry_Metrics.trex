@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
+  <dashboard-extension id="org.secc.focus-ministries-trex">
+    <default-locale value="en_US" />
+    <name>FOCUS Ministry Metrics</name>
+    <description>FOCUS Team Ministry Metrics scorecard for Southeast Christian Church -- tracks 2026 goals across AST, Care, Family Advocacy, Library and Bookstores, and Shine.</description>
+    <author name="Andrew George" email="ageorge@secc.org" organization="Southeast Christian Church" website="https://www.secc.org/" />
+    <min-api-version>1.10</min-api-version>
+    <source-location>
+      <url>http://localhost:8765/index.html</url>
+    </source-location>
+    <icon>iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAE50lEQVR4Xu3a/0/VVRzH8fellnzT+kVLJaGmP7hyuqicgoq1ITjXBEF+aCD+osv5D7T1S2396JzT9YubcYdzmF8gdFMhNAuGX5I5jWJMizm/zZIZWRMIcOduOEzO55zzuX4+98Ner8ePfD6f+7mX++Rwzrk3lltQNSYEKw32lVMCAwDHAMAxAHAMABwDAMcAwDEAcAwAHAMAxwDAMQBwDAAcAwDHAMAxAHAMABwDAMcAwDEAcAwAHAMAxwDAMQBwDAAcAwDHAMAxAHAMABwDAMcAwDEAcAwAHAMAxwDAMQBwDAAcAwDHAMAxAHAMABwDAPdiUK//7MFdkjv31aAe/hl7G47Ll3v2G+/n53lduPyrbNz+ufGxTV6eniXnGr+SjPRpplOfsu/QCfliV9zpGlscASy8v2ShLJyfa3Gmt6p1q53f/KAxAEubNqyxPHNyaWkxqS4vTuoxgsAALK0vLpRXZmRbnv2sDwvy5fXZs3xfHxQGYCl92kuJIdyvzRWlfi8NFANwUF1WnBjKXS3Iy5Hl+W+5XhYKBuAgZ/bMxFDuqrYiuflDkBiAo9qKEqcrZmRnSVnJSqdrwhTYPoCtE9+fl08+22l7esoV5L8t8/PmyrW+W1bPZeO6Isl0XPeHiSOAD7ZLQjVfqCmP7vCvMAAfyktWyvTsTOOVHyx7R+bNid7SbyIGoNH1c6/ukGRlpEtl6Srt8XG1ld7zhUtX9fcICwPQqDt8yvM9qN6wRmIx/ZJQzRMK312kfYz+v/6W5u86wnqftRiAbgTo7pUrPb9pf3Fv5Lwmq5Yu1h43zRMamttkcGiYAURZ/PBJz6enWxKq+YGaJ+iMjI5KfWNrJF46RwAPx9o6pf/BgPYMNQKokeD/KtcWJeYJOi0/XJQ79+5HIoCU7wOUFi2VvvaGpH4ZO/Z+I7vjR5N6jMkMDQ/LgW/bZPumskmPqzmAmgtM/Kxe/azG8KmfaX4RJo4ABvubWuW/kRHtWWo1MPGvffWyJZI3yagwruf6DTl/+RfTbUPDAAzu/tEvJ89e0J6l/t+Xlax4ctz0qV+dYV4RNgZgIW5YEo7P+N+cN0cK39Mv/R4MPJSmlnaLO4aHAVi4eKVHunv7tGeqj3vVZwQqBK+9gYZjp+XR4JDFHcPDACzVHfFeEm6rWS8VpaalX4vl3cLDACw1t3Ykdu901AiQlZmhPd7WcUlu3f3T8m7hYQCW1K6d2r3z6+tD3iNIqqR8H2AqfR9A7d5t/fgjeSHN7e+m9/eb0tnVnar32JPbKwGndu/ULp6rqC39JmIAjlx38QYe/iNNp350vEt4GIAjtYundvNsHTx+Rv59NGh7eugYgA+2Q/ro6JjUH43e0o//ApKkdvPUrp7J6c4uuXH7num0lOII4IPazVO7eiZ1EV36cQR4DuobWxJf7NBRXxtv/+nqc7hTsDgC+KR29dTunk78iPd3CqMi5RtBU9mWT3dM5aefwBEAHAMAxwDAMQBwDAAcAwDHAMDFcguqxsB/B9A4AoBjAOAYADgGAI4BgGMA4BgAOAYAjgGAYwDgGAA4BgCOAYBjAOAYADgGAI4BgGMA4BgAOAYAjgGAYwDgGAA4BgCOAYBjAOAYADgGAI4BgGMA4BgAOAYAjgGAYwDgGAA4BgCOAYBjAOAYADgGAI4BgGMA4BgAuMdcEQc85/if/AAAAABJRU5ErkJggg==</icon>
+  </dashboard-extension>
+</manifest>

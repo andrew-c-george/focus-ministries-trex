@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FOCUS Ministry Metrics</title>
+  <link rel="stylesheet" href="style.css?v=1" />
+  <script src="lib/tableau.extensions.1.latest.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>FOCUS Team Ministry Metrics</h1>
+    <div class="controls">
+      <label for="careCampusSelect">Care Weekly Attendance campus:</label>
+      <select id="careCampusSelect">
+        <option value="__CHURCHWIDE__">Church-wide (default)</option>
+        <option value="Blankenbaker">Blankenbaker</option>
+        <option value="Crestwood">Crestwood</option>
+        <option value="Southwest">Southwest</option>
+        <option value="Indiana">Indiana</option>
+        <option value="Elizabethtown">Elizabethtown</option>
+        <option value="La Grange">La Grange</option>
+        <option value="Shelby County">Shelby County</option>
+        <option value="Chapel in the Woods">Chapel in the Woods</option>
+        <option value="Prospect">Prospect</option>
+        <option value="Bullitt County">Bullitt County</option>
+        <option value="South Louisville">South Louisville</option>
+        <option value="Nelson County">Nelson County</option>
+        <option value="Beechmont Center">Beechmont Center</option>
+        <option value="SE Online">SE Online</option>
+      </select>
+      <button id="refreshBtn">Refresh</button>
+    </div>
+  </header>
+
+  <div id="dataCheckPanel" class="data-check-panel"></div>
+
+  <main id="scorecard" class="scorecard"></main>
+
+  <script src="app.js?v=1"></script>
+</body>
+</html>
