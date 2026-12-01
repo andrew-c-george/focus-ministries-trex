@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest manifest-version="0.1" xmlns="http://www.tableau.com/xml/extension_manifest">
   <dashboard-extension id="org.secc.focus-ministries-trex">
-    <default-locale value="en_US" />
+    <default-locale>en_US</default-locale>
     <name>FOCUS Ministry Metrics</name>
     <description>FOCUS Team Ministry Metrics scorecard for Southeast Christian Church -- tracks 2026 goals across AST, Care, Family Advocacy, Library and Bookstores, and Shine.</description>
     <author name="Andrew George" email="ageorge@secc.org" organization="Southeast Christian Church" website="https://www.secc.org/" />
