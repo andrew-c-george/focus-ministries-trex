@@ -145,7 +145,7 @@
     const seen = new Set();
     rows.forEach((r) => {
       if (filterFn && !filterFn(r)) return;
-      const id = r[idField];
+      const id = getField(r, idField);
       if (id !== null && id !== undefined) seen.add(id);
     });
     return seen.size;
@@ -253,7 +253,7 @@
   function calc_Volunteers(ministryName, goalKey, defaultLabel) {
     const { rows } = rawData.VOLUNTEERS;
     const count = distinctCount(
-      rows.filter((r) => r["Ministry"] === ministryName && r["GroupMemberStatus"] === "Active"),
+      rows.filter((r) => r["Ministry"] === ministryName && getField(r, "GroupMemberStatus") === "Active"),
       "PersonId"
     );
     return {
@@ -354,10 +354,11 @@
     const { rows } = rawData.SHINE_ATTENDANCE;
     const byWeek = {};
     rows.forEach((r) => {
-      const wk = weekKey(r["StartDateTime"]);
+      const wk = weekKey(getField(r, "StartDateTime"));
       if (!wk) return;
+      const personId = getField(r, "PersonId");
       if (!byWeek[wk]) byWeek[wk] = new Set();
-      if (r["PersonId"] !== null && r["PersonId"] !== undefined) byWeek[wk].add(r["PersonId"]);
+      if (personId !== null && personId !== undefined) byWeek[wk].add(personId);
     });
     const weekCounts = Object.values(byWeek).map((s) => s.size);
     const actual = weekCounts.length
@@ -373,14 +374,16 @@
   }
 
   function calc_Shine_Volunteers() {
-    const rosterRows = rawData.SHINE_VOLUNTEERS.rows.filter((r) => r["GroupMemberStatus"] === "Active");
+    const rosterRows = rawData.SHINE_VOLUNTEERS.rows.filter((r) => getField(r, "GroupMemberStatus") === "Active");
     const cafeRows = rawData.SHINE_CAFE_VOLUNTEERS.rows;
     const ids = new Set();
     rosterRows.forEach((r) => {
-      if (r["PersonId"] !== null && r["PersonId"] !== undefined) ids.add(r["PersonId"]);
+      const id = getField(r, "PersonId");
+      if (id !== null && id !== undefined) ids.add(id);
     });
     cafeRows.forEach((r) => {
-      if (r["PersonId"] !== null && r["PersonId"] !== undefined) ids.add(r["PersonId"]);
+      const id = getField(r, "PersonId");
+      if (id !== null && id !== undefined) ids.add(id);
     });
     return {
       actual: ids.size,
@@ -391,15 +394,24 @@
     };
   }
 
-  // Tableau auto-converts underscores to spaces in field captions (e.g. an
-  // Excel column "Status_Date" shows up as "Status Date"), so look up a
-  // field by its exact name first, then fall back to the space-converted
-  // form before giving up. Use this instead of raw r["Field_Name"] lookups
-  // anywhere the original Excel header had an underscore.
+  // Tableau renames fields on the way out, two different ways depending on
+  // the source connection:
+  //  - Excel-tracker fields: an underscore in the header becomes a space
+  //    ("Status_Date" -> "Status Date").
+  //  - Rock-view (Azure SQL) fields: a PascalCase name gets a space inserted
+  //    at every word boundary ("PersonId" -> "Person Id", "GroupMemberStatus"
+  //    -> "Group Member Status", "StartDateTime" -> "Start Date Time") --
+  //    confirmed via the FEEDER_Volunteers/FEEDER_ShineAttendance debug rows.
+  // Look up a field by its exact name first, then the underscore->space
+  // form, then the camelCase-split form, before giving up. Use this instead
+  // of a raw r["FieldName"] lookup anywhere the original column name had an
+  // underscore OR came from a Rock SQL view with a multi-word PascalCase name.
   function getField(r, name) {
     if (Object.prototype.hasOwnProperty.call(r, name)) return r[name];
     const spaced = name.replace(/_/g, " ");
     if (Object.prototype.hasOwnProperty.call(r, spaced)) return r[spaced];
+    const camelSpaced = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+    if (Object.prototype.hasOwnProperty.call(r, camelSpaced)) return r[camelSpaced];
     return undefined;
   }
 
@@ -532,21 +544,6 @@
         astFlaggedAmbiguousDates.map((f) => `${f.id || "?"} ("${f.raw}")`).join(", ");
       panel.appendChild(flagRow);
     }
-
-    // TEMP DEBUG — remove once the Volunteers (every "New Volunteers" goal
-    // reading 0) and Shine Attendance (reading 0 despite 22k+ rows) causes
-    // are confirmed. Prints the raw first row of each suspect feeder,
-    // exactly as Tableau handed it back, so the real field names/values
-    // can be read off-screen instead of guessed at.
-    ["VOLUNTEERS", "SHINE_ATTENDANCE"].forEach((key) => {
-      const feed = rawData[key];
-      if (feed && feed.rows.length) {
-        const dbg = document.createElement("div");
-        dbg.className = "data-check-row data-check-flag";
-        dbg.textContent = `DEBUG ${FEEDERS[key]} row[0]: ${JSON.stringify(feed.rows[0])}`;
-        panel.appendChild(dbg);
-      }
-    });
   }
 
   function renderFatalError(err) {
