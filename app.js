@@ -42,19 +42,21 @@
   });
 
   async function main() {
-    await loadAllFeeders();
-    buildGoalsLookup();
-    renderDiagnosticPanel();
-    renderScorecard();
+    await refreshAll();
 
-    document.getElementById("refreshBtn").addEventListener("click", async () => {
-      await loadAllFeeders();
-      buildGoalsLookup();
-      renderDiagnosticPanel();
-      renderScorecard();
-    });
+    document.getElementById("refreshBtn").addEventListener("click", refreshAll);
 
     document.getElementById("careCampusSelect").addEventListener("change", renderScorecard);
+  }
+
+  // renderScorecard() runs the per-goal calculations as a side effect
+  // (populating astFlaggedAmbiguousDates etc.), so it must run before
+  // renderDiagnosticPanel() for that panel to show current flags.
+  async function refreshAll() {
+    await loadAllFeeders();
+    buildGoalsLookup();
+    renderScorecard();
+    renderDiagnosticPanel();
   }
 
   async function loadAllFeeders() {
@@ -191,19 +193,32 @@
   // ---------------------------------------------------------------------
   // Per-goal calculations — each returns { actual, target, label, y2024, y2025 }
   // ---------------------------------------------------------------------
+  let astFlaggedAmbiguousDates = []; // surfaced in the diagnostic panel for Blaine handoff
+
   function calc_AST_Survivors() {
     const { rows } = rawData.AST_SURVIVORS;
     // "Served" = running caseload, In Process + Complete, regardless of
     // date -- per Andrew. The 2026-only YTD count below is for the
-    // dashboard's annual-goal framing; the ambiguous "12-25/1-26" rows
-    // count as 2026 per Andrew's explicit decision (flag for Blaine at
-    // handoff -- see AST_Survivors_Tracker.xlsx's own note cell too).
+    // dashboard's annual-goal framing.
+    //
+    // Per Andrew's explicit decision: any row whose Status_Date can't be
+    // parsed as a real date (the known "12-25/1-26" RFW cohort, and any
+    // future messy entry like "26-Jan") counts as 2026 and gets flagged
+    // here for Blaine to review at handoff -- rather than hardcoding one
+    // specific string, treat ANY unparsable-but-non-blank date the same
+    // way, since staff keep entering new ambiguous formats.
+    astFlaggedAmbiguousDates = [];
     const count2026 = rows.filter((r) => {
       const status = r["Status"];
       if (status !== "In Process" && status !== "Complete") return false;
-      const raw = r["Status_Date"];
-      if (typeof raw === "string" && raw.indexOf("12-25/1-26") !== -1) return true;
-      return yearOf(raw) === 2026;
+      const raw = getField(r, "Status_Date");
+      const parsed = toDate(raw);
+      if (parsed) return parsed.getUTCFullYear() === 2026;
+      if (raw !== null && raw !== undefined && String(raw).trim() !== "") {
+        astFlaggedAmbiguousDates.push({ id: getField(r, "AST_Id"), raw: String(raw) });
+        return true; // ambiguous -> counted as 2026 per Andrew's decision
+      }
+      return false;
     }).length;
     return {
       actual: count2026,
@@ -232,7 +247,7 @@
   function calc_Care_NewGroups() {
     const { rows } = rawData.CARE_NEW_GROUPS;
     const newRows = rows.filter(
-      (r) => r["Group Status"] === "New" && yearOf(r["Start_Date"]) === 2026
+      (r) => r["Group Status"] === "New" && yearOf(getField(r, "Start_Date")) === 2026
     );
     const actual = newRows.length;
     const byCampus = {};
@@ -358,6 +373,18 @@
     };
   }
 
+  // Tableau auto-converts underscores to spaces in field captions (e.g. an
+  // Excel column "Status_Date" shows up as "Status Date"), so look up a
+  // field by its exact name first, then fall back to the space-converted
+  // form before giving up. Use this instead of raw r["Field_Name"] lookups
+  // anywhere the original Excel header had an underscore.
+  function getField(r, name) {
+    if (Object.prototype.hasOwnProperty.call(r, name)) return r[name];
+    const spaced = name.replace(/_/g, " ");
+    if (Object.prototype.hasOwnProperty.call(r, spaced)) return r[spaced];
+    return undefined;
+  }
+
   function numOrNull(goalRow, field) {
     if (!goalRow) return null;
     const n = Number(goalRow[field]);
@@ -479,6 +506,15 @@
         : `${name}: ${feed.rows.length} rows`;
       panel.appendChild(row);
     });
+    if (astFlaggedAmbiguousDates.length) {
+      const flagRow = document.createElement("div");
+      flagRow.className = "data-check-row data-check-flag";
+      flagRow.textContent =
+        `AST: ${astFlaggedAmbiguousDates.length} row(s) with an unparsable Status Date, counted as 2026 ` +
+        `(flag for Blaine) — IDs: ` +
+        astFlaggedAmbiguousDates.map((f) => `${f.id || "?"} ("${f.raw}")`).join(", ");
+      panel.appendChild(flagRow);
+    }
   }
 
   function renderFatalError(err) {

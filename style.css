@@ -69,6 +69,7 @@ body {
 .data-check-row { padding: 1px 0; }
 .data-check-ok { color: #6fd36f; }
 .data-check-bad { color: #ff6b6b; font-weight: bold; }
+.data-check-flag { color: #ffd166; margin-top: 4px; white-space: normal; }
 
 .scorecard {
   padding: 16px;
