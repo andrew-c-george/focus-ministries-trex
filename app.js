@@ -130,9 +130,7 @@
   function goalTarget(key) {
     const g = goalsByKey[key];
     if (!g) return null;
-    const t = g["GoalTarget"];
-    const n = Number(t);
-    return Number.isFinite(n) ? n : null; // null covers "TBD"/"N/A"
+    return parseNumeric(g["GoalTarget"]); // null covers "TBD"/"N/A" (and any "$"/"," formatting)
   }
 
   function goalLabel(key, fallback) {
@@ -174,12 +172,35 @@
 
   // ISO-ish week key (Sunday-start) for bucketing check-in rows into weeks.
   // Adjust here if Blaine/the team confirms a different week convention.
+  //
+  // Fixed this pass: the old version had an operator-precedence bug
+  // (`a - b % 7 === 0 ? x : y` parses as `(a - (b % 7)) === 0 ? x : y`,
+  // not what it looks like) that put every date whose day-of-month is a
+  // multiple of 7 (7/14/21/28) in the wrong week bucket. Subtracting
+  // getUTCDay() always finds that date's Sunday; no special case needed.
   function weekKey(v) {
     const d = toDate(v);
     if (!d) return null;
     const sunday = new Date(d);
-    sunday.setUTCDate(d.getUTCDate() - d.getUTCDate() % 7 === 0 ? d.getUTCDate() : d.getUTCDate() - d.getUTCDay());
+    sunday.setUTCDate(d.getUTCDate() - d.getUTCDay());
     return sunday.toISOString().slice(0, 10);
+  }
+
+  // Coerces a value that should be numeric but may have arrived as text
+  // with formatting characters (manually-typed tracker cells commonly have
+  // "$10,544" or "1,234" as literal text, not a formatted number -- which
+  // makes Tableau treat the whole field as a string, so a raw Number(v)
+  // on it returns NaN and silently drops out of a sum/average). Strips
+  // everything except digits, a leading minus, and a decimal point before
+  // parsing. Use this instead of a bare Number(...) for any tracker-sourced
+  // numeric field.
+  function parseNumeric(v) {
+    if (v === null || v === undefined) return null;
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    const cleaned = String(v).replace(/[^0-9.\-]/g, "");
+    if (cleaned === "" || cleaned === "-" || cleaned === ".") return null;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : null;
   }
 
   function statusClass(actual, target) {
@@ -268,10 +289,7 @@
 
   function calc_FA_EventAttendance() {
     const { rows } = rawData.FA_EVENT_ATTENDANCE;
-    const actual = rows.reduce((sum, r) => {
-      const n = Number(r["Attendance This Month"]);
-      return sum + (Number.isFinite(n) ? n : 0);
-    }, 0);
+    const actual = rows.reduce((sum, r) => sum + (parseNumeric(r["Attendance This Month"]) ?? 0), 0);
     return {
       actual,
       target: goalTarget("FA_ATTENDANCE"),
@@ -290,7 +308,7 @@
       rows = rawData.CARE_WEEKLY_BYCAMPUS.rows.filter((r) => r["Campus"] === campus);
       valueField = "Attendance";
     }
-    const values = rows.map((r) => Number(r[valueField])).filter((n) => Number.isFinite(n));
+    const values = rows.map((r) => parseNumeric(r[valueField])).filter((n) => n !== null);
     const actual = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
     return {
       actual,
@@ -304,10 +322,10 @@
 
   function calc_Library_Patrons() {
     const { rows } = rawData.LIBRARY_PATRONS;
-    const actual = rows.reduce((sum, r) => {
-      const n = Number(r["Patrons This Month (from Destiny export)"]);
-      return sum + (Number.isFinite(n) ? n : 0);
-    }, 0);
+    const actual = rows.reduce(
+      (sum, r) => sum + (parseNumeric(r["Patrons This Month (from Destiny export)"]) ?? 0),
+      0
+    );
     return {
       actual,
       target: goalTarget("LIB_PATRONS"),
@@ -320,8 +338,8 @@
   function calc_Library_BookstoreSales() {
     const { rows } = rawData.LIBRARY_BOOKSTORE;
     const values = rows
-      .map((r) => Number(r["Monthly Avg Weekly Sales"]))
-      .filter((n) => Number.isFinite(n));
+      .map((r) => parseNumeric(r["Monthly Avg Weekly Sales"]))
+      .filter((n) => n !== null);
     const actual = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
     return {
       actual,
@@ -387,8 +405,7 @@
 
   function numOrNull(goalRow, field) {
     if (!goalRow) return null;
-    const n = Number(goalRow[field]);
-    return Number.isFinite(n) ? n : null;
+    return parseNumeric(goalRow[field]);
   }
 
   // ---------------------------------------------------------------------
@@ -515,6 +532,21 @@
         astFlaggedAmbiguousDates.map((f) => `${f.id || "?"} ("${f.raw}")`).join(", ");
       panel.appendChild(flagRow);
     }
+
+    // TEMP DEBUG — remove once the Volunteers (every "New Volunteers" goal
+    // reading 0) and Shine Attendance (reading 0 despite 22k+ rows) causes
+    // are confirmed. Prints the raw first row of each suspect feeder,
+    // exactly as Tableau handed it back, so the real field names/values
+    // can be read off-screen instead of guessed at.
+    ["VOLUNTEERS", "SHINE_ATTENDANCE"].forEach((key) => {
+      const feed = rawData[key];
+      if (feed && feed.rows.length) {
+        const dbg = document.createElement("div");
+        dbg.className = "data-check-row data-check-flag";
+        dbg.textContent = `DEBUG ${FEEDERS[key]} row[0]: ${JSON.stringify(feed.rows[0])}`;
+        panel.appendChild(dbg);
+      }
+    });
   }
 
   function renderFatalError(err) {
